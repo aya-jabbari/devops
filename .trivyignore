@@ -1,4 +1,4 @@
-# setuptools is inherited from the Chainguard runtime base image and is not
-# imported or used by the production API. Keep this exception scoped to the
-# specific fixed vulnerability; all other HIGH and CRITICAL findings fail CI.
-CVE-2025-47273
+# Trivy exceptions (read by the CI image scan and by the reusable security.yml).
+# Audit 2026-12-03: none needed. The former CVE-2025-47273 (setuptools) exception
+# is removed: setuptools is deleted from the venv in backend/Dockerfile and
+# python:3.12-slim does not ship it. Add a CVE here only with a reason and an expiry date.
