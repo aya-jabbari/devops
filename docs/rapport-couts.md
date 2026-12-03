@@ -8,7 +8,7 @@ finalisée en semaine 5.
 | Élément | Valeur |
 |---|---|
 | Fournisseur | AWS, compte de l'équipe sur le **Free plan** |
-| Crédits | 120 $ à l'ouverture, 139,99 $ après la session 1 (voir plus bas), expiration le 8 mai 2027 |
+| Crédits | 120 $ à l'ouverture, +20 $ de crédit d'activité, 139,89 $ restants au 3 décembre 2026, expiration le 8 mai 2027 |
 | Région | `eu-north-1` (Stockholm) : le Free plan verrouille le compte sur cette région |
 | Instance | `m7i-flex.large` (2 vCPU, 8 Go), seul type éligible Free plan assez grand pour la pile complète |
 | Disque | gp3 30 Go, chiffré, supprimé avec l'instance |
@@ -44,29 +44,44 @@ de son allocation à sa libération.
 
 | # | Date | Allocation IP | Instance créée | Destruction | Durée instance | Durée IP | Activité |
 |---|---|---|---|---|---|---|---|
-| 1 | 22/11/2026 | 12:33 | 12:36 | 13:23-13:24 | 47 min (0,78 h) | 52 min (0,86 h) | Premier `apply`, K3s, secrets SOPS, déploiement Helm, persistance PVC, acte 5, `destroy` |
+| 1 | 22/11/2026 | 12:33 | 12:36 | 13:23-13:24 | 47 min (0,78 h) | 52 min (0,86 h) | Premier `apply`, K3s, secrets SOPS, déploiement Helm, persistance PVC, acte 5, `destroy` · **0,086 $ mesurés, 0,11 $ de crédits** |
 
 ### Coût de la session 1
 
-| Poste | Calcul | Estimation | Réel (Cost Explorer) |
+Quantités mesurées par AWS (Cost Explorer, journée du 22/11, données définitives relevées le 3 décembre 2026) :
+
+| Poste | Estimation (journal) | Mesuré par AWS (type d'usage) | Valeur au prix catalogue |
 |---|---|---|---|
-| Instance | 0,784 h × 0,10175 $ | 0,080 $ | à relever |
-| Disque gp3 | 0,784 h × 0,00344 $ | 0,003 $ | à relever |
-| IPv4 publique | 0,863 h × 0,005 $ | 0,004 $ | à relever |
-| **Total** | | **≈ 0,09 $** | à relever |
+| Instance | 0,784 h → 0,080 $ | 0,775 h (`EUN1-BoxUsage:m7i-flex.large`) | 0,0789 $ |
+| Disque gp3 | 0,784 h → 0,003 $ | 0,0336 Go-mois (`EUN1-EBS:VolumeUsage.gp3`) | 0,0028 $ |
+| IPv4 publique | 0,863 h → 0,004 $ | 0,772 h attachée + 0,089 h libre (`EUN1-PublicIPv4:*`) | 0,0043 $ |
+| Trafic, requêtes API, KMS | ≈ 0 | 0,1 Go entrant, 4 Mo sortant | 0 $ |
+| **Total** | **≈ 0,087 $** | | **0,086 $** |
+
+L'estimation tirée du journal des sessions est juste à 1 % près : les durées mesurées par AWS (0,775 h d'instance,
+0,861 h d'IP) confirment les heures notées. Les 0,089 h (5 min) d'IP « libre » correspondent aux ≈ 4 minutes entre
+la création de l'IP élastique et son association (dont l'échec du premier `apply`, `t3.medium` refusé), et à la minute
+entre la destruction de l'instance et la libération de l'IP.
+
+**Ce que voit le compte :** Cost Explorer affiche **0 $** sur chaque ligne (coût net pris en charge par le Free plan) ;
+la consommation réelle apparaît sur le solde de crédits, passé de 139,99995 $ à **139,89 $**, soit **0,11 $**. L'écart
+avec les 0,086 $ calculés vient de l'arrondi du solde au centime et de la façon dont AWS impute les crédits ; il reste
+inférieur à 3 centimes.
 
 Montant payé : **0 $**, l'usage est couvert par les crédits du Free plan.
 
-Le solde de crédits est passé de 120 $ à 139,99 $ après la session : AWS accorde des crédits supplémentaires pour certaines
-activités de découverte, dont le premier lancement d'une instance EC2. La facturation est publiée avec un délai
-(jusqu'à 24 h) : le 22 novembre à 13:30 UTC, Cost Explorer affichait encore 0 $ pour la journée.
+Le solde de crédits était passé de 120 $ à 139,99 $ juste après la session : AWS accorde des crédits supplémentaires pour
+certaines activités de découverte, dont le premier lancement d'une instance EC2. La facturation est publiée avec un
+délai (jusqu'à 24 h) : le 22 novembre à 13:30 UTC, Cost Explorer affichait encore 0 $ pour la journée.
 
-Relever le coût réel (le lendemain) :
+Commandes de relevé (le lendemain de chaque session) :
 
 ```bash
 AWS_PROFILE=supportops aws ce get-cost-and-usage --region us-east-1 \
   --time-period Start=2026-11-22,End=2026-11-23 --granularity DAILY \
   --metrics UnblendedCost UsageQuantity --group-by Type=DIMENSION,Key=USAGE_TYPE
+AWS_PROFILE=supportops aws freetier get-account-plan-state --region us-east-1 \
+  --query accountPlanRemainingCredits.amount      # solde de crédits
 ```
 
 ### Vérification après destruction (session 1)
@@ -101,6 +116,6 @@ l'oubli : une semaine allumée coûte autant que 56 sessions de 3 heures.
 
 ## À compléter
 
-- Coût réel de chaque session relevé dans Cost Explorer (colonne « Réel »).
-- Nouvelles sessions dans le journal, avec leur activité.
+- Nouvelles sessions dans le journal, avec leur activité (heures fournies par `infrastructure/terraform/sessions.log`,
+  écrit par `scripts/aws-up.sh` et `scripts/aws-down.sh`) et leur coût relevé le lendemain.
 - Bilan final (semaine 5) : total consommé, écart entre estimation et réel, crédits restants.
