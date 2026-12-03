@@ -30,6 +30,8 @@ npm-debug.log*
 !*.tfvars.example
 crash.log
 .terraform.tfstate.lock.info
+# local AWS session times written by scripts/aws-up.sh and aws-down.sh
+sessions.log
 
 # --- Kubernetes ---
 kubeconfig*

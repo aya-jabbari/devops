@@ -11,7 +11,27 @@ Ubuntu 24.04 ; **cloud-init** y installe K3s sans intervention. Cette version re
   `AmazonVPCFullAccess`. Sa clé d'accès (Access key ID et Secret access key) ne va **jamais** dans un fichier ni dans Git.
 - Un **budget AWS** (par exemple 10 $ par mois avec alerte e-mail) créé avant le premier `apply`.
 
-## Utilisation
+## En une commande (recommandé)
+
+```bash
+cp infrastructure/terraform/terraform.tfvars.example infrastructure/terraform/terraform.tfvars   # une fois
+export AWS_PROFILE=supportops
+scripts/aws-up.sh       # apply (confirmation demandée), kubeconfig, nœud Ready, HTTPS, secrets
+scripts/aws-down.sh     # destroy (confirmation demandée), puis preuve qu'il ne reste rien de facturable
+```
+
+`aws-up.sh` autorise automatiquement **votre IP publique du moment** sur SSH, l'API Kubernetes et Argo CD
+(`-var admin_cidrs=...`) : une IP de box ou de 4G change souvent, et l'ancienne valeur de `terraform.tfvars` ferait
+refuser les connexions après l'`apply`. Pour autoriser aussi une coéquipière : `EXTRA_ADMIN_CIDRS="a.b.c.d/32"`.
+Les secrets passent par KSOPS si Argo CD est déjà installé, sinon par `scripts/secrets-apply.sh` (plan B §5.2).
+
+`aws-down.sh` vérifie ensuite dans la région : 0 instance, 0 IP élastique, 0 volume, 0 paire de clés, état Terraform
+vide. Il s'arrête en erreur sinon. Les deux scripts notent les heures dans `infrastructure/terraform/sessions.log`
+(ignoré par Git) pour le rapport de coûts.
+
+Argo CD, Argo Rollouts, Prometheus et l'application sont installés ensuite par leurs responsables (Doha, Maryam).
+
+## Utilisation pas à pas
 
 ```bash
 cd infrastructure/terraform
