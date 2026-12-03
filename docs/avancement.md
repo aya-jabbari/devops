@@ -1,101 +1,84 @@
 # Avancement : pôle Aya (Cloud, données et résilience)
 
-Mis à jour le 17 novembre 2026 (semaine 4). Référence : cahier des charges v2.1 (§5, §6, §7).
+Mis à jour le 3 décembre 2026 (semaine 5). Référence : cahier des charges v2.1 (§5, §6, §7).
 
-Légende : ✅ fait et vérifié · 🟡 écrit mais pas complètement vérifié ou pas encore fusionné · ⬜ pas commencé
+Légende : ✅ fait et vérifié · 🟡 écrit, vérifié partiellement (local ou sans cluster) · ⬜ pas commencé
 
-## Principe de travail
+## Infrastructure cloud
 
-Rien ne dépend d'une autre personne. Tant qu'il n'y a pas de compte cloud, tout avance sur un cluster local
-**k3d** (K3s dans Docker), conformément à l'alternative du §5.2. Les secrets sont appliqués avec
-`scripts/secrets-apply.sh` (plan B du §5.2) tant que Doha n'a pas branché le déchiffrement dans Argo CD.
-
-Les branches du pôle sont réunies dans `feat/aya-pole-integration` (PostgreSQL PVC, sauvegarde, SOPS, Terraform,
-contrat d'interface, contexte agents, Redis PVC, TLS). Les branches individuelles restent disponibles pour des PR
-séparées et relues.
-
-## Semaine 2 : Terraform, cloud-init, K3s, kubeconfig
+AWS, compte de l'équipe sur le Free plan : région `eu-north-1` (Stockholm, imposée par le Free plan), une instance
+`m7i-flex.large` (seul type éligible assez grand), un seul nœud K3s. Première session réelle le 22 novembre 2026.
 
 | Livrable (§5) | État | Où | Vérification |
 |---|---|---|---|
-| Contrat d'interface commun (§5.1) | 🟡 | `docs/interfaces.md`, `docs/interfaces-contract` | Poussé. Relecture de Doha et Maryam en attente. Le Service Redis est nommé `redis` comme le contrat, et le chart le respecte. |
-| Terraform : réseau, pare-feu minimal, IP fixe, VM Ubuntu, clé SSH | 🟡 | `infrastructure/terraform/` | `terraform fmt` et `validate` OK (rejoués). `plan` et `apply` jamais exécutés : pas de compte cloud. |
-| cloud-init : installation de K3s sans intervention | 🟡 | `infrastructure/terraform/cloud-init.yaml` | Jamais exécuté sur une vraie VM |
-| Export du kubeconfig | 🟡 | `scripts/get-kubeconfig.sh` | Jamais exécuté sur une vraie VM |
-| Règle de pare-feu et sortie Terraform pour Argo CD | ✅ | `network.tf`, `outputs.tf` | Relu, validé |
-| README Terraform : usage, coûts, `terraform destroy` | ✅ | `infrastructure/terraform/README.md` | Remplace `docs/passation-terraform-cloud.md` (obsolète, supprimé) |
-| Job CI de validation Terraform (§5.3, avec Maryam) | 🟡 | `.github/workflows/ci.yml` (job `terraform`) | YAML valide ; pas encore exécuté par GitHub Actions |
-| Cluster local k3d | ✅ | n/a | Pile complète en marche (voir plus bas) |
+| Terraform : VPC, sous-réseau, groupe de sécurité minimal, IP élastique, VM Ubuntu, clé SSH | ✅ | `infrastructure/terraform/` | `apply` (16 ressources) et `destroy` le 22/11 ; plan suivant à `No changes` après correction du remplacement en boucle |
+| cloud-init : K3s sans intervention | ✅ | `cloud-init.yaml` | Nœud `Ready` environ 1 min après la création de l'instance |
+| Export du kubeconfig | ✅ | `scripts/get-kubeconfig.sh` | `kubectl` depuis le poste, API limitée à l'IP d'administration |
+| Bring-up et teardown en une commande | 🟡 | `scripts/aws-up.sh`, `scripts/aws-down.sh` | Contrôles préalables et vérification des restes testés contre le vrai compte (lecture seule) ; enchaînement complet à rejouer à la prochaine session |
+| Règle de pare-feu et sortie Terraform pour Argo CD | ✅ | `network.tf`, `outputs.tf` | Port 30443 limité à l'IP d'administration ; `0.0.0.0/0` refusé par validation |
+| Job CI de validation Terraform (§5.3, avec Maryam) | ✅ | `.github/workflows/ci.yml` | Exécuté à chaque PR (CI verte sur `main`) |
+| Accès de l'équipe au compte | ✅ | `docs/guide-acces-aws.md` | Utilisateur IAM `aya`, aucune clé dans Git |
+| Rapport de coûts | 🟡 | `docs/rapport-couts.md` | Prix unitaires officiels, estimation de la session 1 (≈ 0,09 $), projections ; coût réel Cost Explorer à relever |
 
-## Semaine 3 : SOPS + Age, PVC, Traefik et TLS
+## Secrets, données, réseau
 
 | Livrable (§5) | État | Où | Vérification |
 |---|---|---|---|
-| SOPS + Age : règles, Secret chiffré, scripts, contrôle anti-clair | ✅ | `.sops.yaml`, `deploy/secrets/`, `scripts/secrets-*.sh` | Déchiffrement OK avec la bonne clé, refus avec une mauvaise, aucun secret en clair |
-| Secret chiffré appliqué sur k3d | ✅ | `scripts/secrets-apply.sh` | Appliqué ; PostgreSQL et les pods le lisent (base initialisée avec ces identifiants, connexion OK) |
-| Rotation de clé | ✅ | `docs/secrets-sops-age.md` | **Rejouée** le 9 novembre sur une copie : la nouvelle clé déchiffre, l'ancienne est refusée après retrait |
-| PVC PostgreSQL, paramètre `persistence.enabled` | ✅ | `templates/postgres.yaml` | Les données survivent à la suppression du pod |
-| PVC Redis, AOF, StorageClass explicite | ✅ | `templates/redis.yaml`, `values.yaml` (`redis.persistence`) | Clé écrite, pod supprimé, clé relue ; PVC `redis-data` 1 Gi liée |
-| Mailpit dans le chart | ✅ | `templates/mailpit.yaml` | Déployé sur k3d |
-| Traefik et TLS (certificat auto-signé) | ✅ | `scripts/tls-selfsigned.sh`, `deploy/tls/demo-ingress.yaml`, `docs/tls-traefik.md` | HTTPS servi par Traefik avec `CN=supportops.local` ; refusé sans `-k` (attendu). Sur k3d via port-forward. |
+| SOPS + Age : règles, Secret chiffré, contrôle anti-clair | ✅ | `.sops.yaml`, `deploy/secrets/`, `scripts/` | 3 destinataires (Aya, Maryam, Doha, PR #21) ; ma clé déchiffre toujours |
+| Rotation de clé | ✅ | `docs/secrets-sops-age.md` | Rejouée le 9/11 : l'ancienne clé est refusée après retrait |
+| Secrets déchiffrés dans le cluster (acte 1) | ✅ | `scripts/secrets-apply.sh` | Sur AWS le 22/11 : 6 valeurs identiques au fichier SOPS (empreintes comparées) |
+| Déchiffrement par Argo CD (KSOPS) | 🟡 | `deploy/secrets/kustomization.yaml`, `scripts/argocd-age-key.sh`, `deploy/argocd/ksops-repo-server-patch.yaml` | `kustomize build` identique à Argo CD : OK en local, refus avec une mauvaise clé ; à appliquer sur AWS avec Doha |
+| PVC PostgreSQL et Redis (`local-path`) | ✅ | `templates/postgres.yaml`, `templates/redis.yaml` | Sur AWS : pod PostgreSQL supprimé, recréé en 8 s, données identiques (empreinte MD5) |
+| Traefik et TLS | 🟡 | `scripts/tls-setup.sh`, `deploy/tls/tlsstore.yaml`, `docs/tls-traefik.md` | Certificat par défaut de Traefik pour l'IP et `<ip>.sslip.io` ; vérifié sans cluster, à tester sur AWS |
+| Alerte espace disque des PVC (§5.3, avec Maryam) | ✅ | `monitoring/alert_rules.yml` | Validée par Maryam avec `promtool` et dans Prometheus (Minikube) |
+| `prod.yaml` pour l'infrastructure réelle (§5.3, avec Doha) | ✅ | `deploy/environments/prod.yaml` | Application déployée sur AWS avec ces valeurs le 22/11 (7 pods Running) |
+
+## Sauvegarde et restauration
+
+| Livrable (§5) | État | Où | Vérification |
+|---|---|---|---|
 | Sauvegarde PostgreSQL | ✅ | `scripts/backup-db.sh` | Dump créé, dump vide refusé, pas de fichier partiel |
-| Restauration sur base vierge | ✅ | `scripts/restore-db.sh` | Rejouée : 5 utilisateurs et 4 tickets retrouvés |
-| Rapport du test de restauration | ✅ | `docs/restauration-rapport.md` | Date, comptes de lignes, durée (4 s) |
-| Scénario d'acte 5 scripté | ✅ | `scripts/demo-acte5.sh` | Exécuté de bout en bout : pod supprimé (recréé en 7 s), données détruites, restauration, preuve de non-perte |
-| Alerte Prometheus sur l'espace disque des PVC (§5.3, avec Maryam) | 🟡 | `monitoring/alert_rules.yml` | Écrite, YAML valide ; non testée dans Prometheus (`promtool` absent, pas de stack) |
-| `values-prod` pour l'infrastructure réelle (§5.3, avec Doha) | 🟡 | `deploy/environments/prod.yaml` | `helm lint` OK ; tailles à confirmer sur la vraie VM |
-| Contexte pour les agents IA | ✅ | `CLAUDE.md`, `.agents/` | Fusionné dans la branche d'intégration |
+| Restauration sur base vierge | ✅ | `scripts/restore-db.sh` | Sur AWS : restaurée en 6 s, aucune perte |
+| Acte 5 scripté | ✅ / 🟡 | `scripts/demo-acte5.sh`, `scripts/demo-data.py` | Joué sur AWS le 22/11 sans perte ; nouvelle version (commentaires, incident, 6 tables) à rejouer sur le cluster |
+| Rapport de restauration | ✅ | `docs/restauration-rapport.md` | k3d (9/11) et AWS (22/11) |
 
-## Problème ouvert à transmettre à Doha (hors périmètre Aya)
+## Prochaine session AWS (à regrouper pour économiser les crédits)
 
-La sonde de disponibilité du **worker** (`templates/worker.yaml`) échoue sur k3d : `No nodes replied within time constraint`,
-le pod reste `0/1` alors que Celery est connecté à Redis et prêt. Le même `celery inspect ping -d celery@<pod>` lancé à la
-main avec `kubectl exec` répond `pong`. Un essai avec `--timeout 8` et `timeoutSeconds: 20` n'a **pas** corrigé le problème
-et a été annulé. Cause non identifiée : à investiguer par Doha (sonde alternative, par exemple `inspect ping` sans `-d`, ou
-test de connexion à Redis). Les pods Redis, PostgreSQL, Mailpit et scheduler sont sains.
+```bash
+scripts/aws-up.sh        # nœud, kubeconfig, HTTPS, secrets
+```
 
-## Ce qui reste à faire
+| # | Quoi | Qui | Critère |
+|---|---|---|---|
+| 1 | HTTPS : `curl -kv https://<ip>.sslip.io/health` | Aya | Traefik et TLS |
+| 2 | Argo CD + patch KSOPS + `argocd-age-key.sh` + `application-secrets.yaml` ; changer une valeur sur `main` | Doha + Aya | Secrets déchiffrés par Argo CD, acte 1 sans manipulation |
+| 3 | Argo Rollouts et kube-prometheus-stack sur le nœud (release `monitoring`, namespace `monitoring`) | Doha, Maryam | Canary en production |
+| 4 | `scripts/demo-acte5.sh` (nouvelle version) | Aya | Restauration de toutes les tables |
+| 5 | `terraform plan` par Maryam, `restore-db.sh` par Doha (§5.3) | Maryam, Doha | Contributions croisées |
 
-### Sur AWS (semaine 4)
+```bash
+scripts/aws-down.sh      # destroy + preuve qu'il ne reste rien de facturable
+```
 
-Le code Terraform cible maintenant **AWS** (compte disponible dans l'équipe, région `eu-north-1` Stockholm, `m7i-flex.large`). Avant le
-premier `apply` : utilisateur IAM dédié, clés d'accès uniquement dans l'environnement, budget AWS avec alerte e-mail
-(voir `infrastructure/terraform/README.md`).
+Capacité : `m7i-flex.large` a 8 Go. Session du 22/11 : 17 % de mémoire utilisée avec K3s et l'application seuls ; Argo CD,
+Argo Rollouts et kube-prometheus-stack (≈ 2 à 3 Go) tiennent dans la marge.
 
-| # | Tâche | Critère de réussite |
-|---|---|---|
-| 1 | `terraform plan`, `apply`, `kubectl get nodes` prêt, puis `destroy` | « Provisioning reproductible » |
-| 2 | Rejouer `restore-db.sh` et `demo-acte5.sh` sur la VM | Acte 5 sur l'infrastructure réelle |
-| 3 | Rapport de coûts réels | « Maîtrise des coûts » |
-| 4 | Acte 1 de la démonstration (plan Terraform, K3s, secrets déchiffrés) | Acte 1 |
+## Semaine 5
 
-
-### Avec les coéquipières
-
-| # | Tâche | Avec |
-|---|---|---|
-| 5 | Pousser les branches et ouvrir les PR, relecture par une autre personne sous 24 h | Doha, Maryam |
-| 6 | Ajouter les clés publiques Age de Doha et Maryam dans `.sops.yaml` puis `sops updatekeys` | Doha, Maryam |
-| 7 | Brancher le déchiffrement SOPS dans Argo CD (ksops ou helm-secrets) | Doha |
-| 8 | Réutiliser `supportops-tls` dans l'Ingress de l'application (voir `docs/tls-traefik.md`) | Doha |
-| 9 | Valider la règle d'alerte PVC dans la stack Prometheus | Maryam |
-
-### Semaine 5
-
-- Répétition des actes 1 et 5, rapport de coûts final.
-- Être capable de reproduire et présenter le pôle de Doha (suppléante) et d'expliquer un incident de bout en bout.
+- Répétition des actes 1 et 5 sur AWS, rapport de coûts final.
+- Suppléance de Doha : savoir reproduire et présenter le chart, Argo CD et le canary (`scripts/dev-bootstrap-kind.sh`).
 
 ## Écarts assumés par rapport au cahier des charges
 
-- PostgreSQL 17 et Redis 8 au lieu de 16 et 7 : déjà utilisés dans Compose et le chart (voir `docs/interfaces.md` §7).
-- Fournisseur cloud : AWS (une instance EC2, un seul nœud K3s), faute d'indication du cahier des charges. La première version Hetzner reste dans l'historique Git.
-- Certificat TLS auto-signé : pas de nom de domaine. Cert-manager + Let's Encrypt si un domaine est obtenu.
+- PostgreSQL 17 et Redis 8 au lieu de 16 et 7 (voir `docs/interfaces.md` §7).
+- AWS `eu-north-1` et `m7i-flex.large` : imposés par le Free plan du compte de l'équipe.
+- Certificat TLS auto-signé : pas de nom de domaine.
 
 ## Risques connus
 
-- Aucun code Terraform n'a été exécuté contre un vrai fournisseur : `server_type` et `k3s_version` sont à vérifier au premier `plan`.
-- La restauration a été testée sur un petit jeu de données (4 tickets) ; `comments` et `incidents` étaient vides : voir `docs/restauration-rapport.md`.
-- Premier démarrage de PostgreSQL : un pod supprimé pendant l'initialisation laisse un volume à moitié initialisé (rencontré en test). À ne pas faire pendant la démonstration.
-- La clé privée Age n'existe que sur le poste d'Aya : en faire une sauvegarde hors du dépôt. Les clés publiques de Doha et Maryam ne sont pas encore dans `.sops.yaml`.
+- La clé privée Age d'Aya doit être sauvegardée hors du poste (les clés de Maryam et Doha déchiffrent aussi depuis la PR #21).
+- La clé d'accès AWS d'Aya a circulé en capture d'écran : à remplacer par Maryam.
+- Premier démarrage de PostgreSQL : ne pas supprimer le pod pendant l'initialisation (volume à moitié initialisé).
 - Les sauvegardes restent dans `backups/` sur le poste (ignoré par Git) : prévoir une copie hors machine.
-- La table `notifications` n'est créée que par le démarrage de l'API (`main.py` importe `models_notification`), pas par `app.seed`. Le chart n'a pas encore de pod API : la table a été créée à la main sur k3d. À corriger côté application ou par le chart de l'API.
+- Bug signalé à Maryam : `incident_service.py` appelle `notify_incident.delay()` sans vérifier `notifications_enabled` ;
+  si Redis est indisponible, le webhook Alertmanager ne répond plus.

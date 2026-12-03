@@ -274,24 +274,21 @@ Légende : ✅ fait · 🟡 partiel · ⬜ pas commencé
 |---|---|---|
 | CI GitHub Actions (tests, build image, Gitleaks, Trivy) | 🟡 | `ci.yml` présent. Pas de publication vers GHCR |
 | Chart Helm : API, frontend, Redis, worker, scheduler, PostgreSQL, Mailpit, Ingress | ✅ | Déployé et vérifié sur Kind ; persistance et probes testées ; `helm template` OK avec `dev.yaml` et `prod.yaml` |
-| Secrets chiffrés (SOPS + age) | ⬜ | Le chart attend un Secret `supportops-secrets` |
+| Secrets chiffrés (SOPS + age) | ✅ | 3 destinataires (Aya, Maryam, Doha), rotation rejouée, déchiffrés dans le cluster AWS le 22/11 (`docs/secrets-sops-age.md`) |
 | Argo CD (GitOps, auto-sync, self-heal) | ✅ sur Kind · 🟡 sur AWS | Auto-guérison prouvée (tests 2 et 3) ; pas encore installé sur la VM AWS |
 | Argo Rollouts (canary, abandon automatique) | ✅ sur Kind · 🟡 sur AWS | Promotion et abandon automatiques prouvés (voir section Doha) ; désactivé dans `prod.yaml` |
 | Audit Trivy, doublon Gitleaks dans `ci.yml`, `.trivyignore` | 🟡 | À faire |
-| Déchiffrement des secrets dans Argo CD (KSOPS) | 🟡 | Fichiers d'Aya à relire et appliquer ; clé Age de Doha à transmettre (clé publique seulement) |
-| Terraform et cloud (réseau, VM, k3s) | ⬜ | Passation : `docs/passation-terraform-cloud.md` |
+| Déchiffrement des secrets dans Argo CD (KSOPS) | 🟡 | Générateur et script de clé fusionnés, vérifiés en local (clé de Doha incluse depuis la PR #21) ; patch du repo-server à appliquer sur AWS avec Doha |
+| Terraform et cloud (réseau, VM, k3s) | ✅ | AWS `eu-north-1`, `apply`/`destroy` vérifiés le 22/11 ; `scripts/aws-up.sh` et `aws-down.sh` ; coûts dans `docs/rapport-couts.md` |
 | Prometheus, Alertmanager, Grafana, règles d'alerte | ⬜ | `monitoring/` est vide |
 | Tests de charge k6 | ⬜ | `load-tests/` est vide |
-| Sauvegarde et restauration PostgreSQL | ⬜ | `scripts/` est vide |
+| Sauvegarde et restauration PostgreSQL | ✅ | `backup-db.sh`, `restore-db.sh`, acte 5 rejoué sur AWS sans perte (`docs/restauration-rapport.md`) |
 
 ### Points à surveiller
 - Le chart Helm est vérifié uniquement par `helm lint` et `helm template`. Les probes de Celery n'ont pas été testées dans un cluster.
 - L'image de base du backend est passée de Chainguard à `python:3.12-slim`. Le scan Trivy de la CI n'a pas été relancé avec cette image : à vérifier sur la PR. Le fichier `.trivyignore` mentionne encore Chainguard.
-- `docs/passation-terraform-cloud.md` décrit un plan, pas un travail réalisé. Aucun fournisseur cloud n'est confirmé.
 
 ### Prochaines étapes
 1. Relire et fusionner les PR en cours.
-2. Secrets avec SOPS et age.
-3. Manifestes Argo CD, à tester avec k3d en local.
-4. Terraform : passation à Maryam.
-5. Interface des incidents (Maryam).
+2. Manifestes Argo CD, à tester avec k3d en local.
+3. Interface des incidents (Maryam).

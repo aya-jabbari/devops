@@ -1,6 +1,6 @@
 # SOPS rules. Only PUBLIC age keys live here (safe to commit).
-# Each team member adds their public key (Aya, Maryam, Doha), then `sops updatekeys` is run (see docs/secrets-sops-age.md).
-# and send Aya the "age1..." line, then `sops updatekeys` is run (see docs/secrets-sops-age.md).
+# Recipients: Aya, Maryam, Doha. To add or remove a key, edit the list below, then run
+# `sops updatekeys deploy/secrets/*.enc.yaml` (see docs/secrets-sops-age.md).
 creation_rules:
   - path_regex: deploy/secrets/.*\.enc\.yaml$
     encrypted_regex: '^(data|stringData)$'
