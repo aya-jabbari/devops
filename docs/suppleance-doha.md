@@ -1,7 +1,7 @@
 # Suppléance de Doha : reproduire et présenter son pôle
 
-Fiche d'Aya. Source : section « Périmètre de Doha » du README, chart et AnalysisTemplate. **Pas encore rejoué par
-Aya** : à faire une fois sur son poste avant la soutenance.
+Fiche d'Aya. Source : section « Périmètre de Doha » du README, chart et AnalysisTemplate. **Rejoué en partie par
+Aya le 5 décembre 2026** (voir « Résultat du rejeu ») ; le mauvais canary reste à rejouer.
 
 ## Rejouer le labo (Kind)
 
@@ -62,3 +62,25 @@ requête que l'analyse) → alerte Alertmanager → webhook → ticket critique 
 - *Pourquoi un seul scheduler ?* Deux Celery Beat dupliqueraient chaque contrôle périodique.
 - *Pourquoi `or vector(0)` dans la requête ?* Sans aucune série 5xx, le taux vaut 0, pas « pas de donnée ».
 - *Pourquoi le canary est-il désactivé dans `prod.yaml` ?* Argo Rollouts et Prometheus ne sont pas installés sur la VM.
+
+## Résultat du rejeu (5 décembre 2026, Docker Desktop limité à 2 CPU et 4,8 Go)
+
+| Point | Résultat |
+|---|---|
+| `scripts/dev-bootstrap-kind.sh` | Terminé sans erreur ; Application `Synced/Healthy`, `Rollout` à 5 réplicas |
+| Pod `api` supprimé | Remplacé par Kubernetes (29 s, attente du Rollout comprise) |
+| Worker mis à 0 réplique | Rétabli par Argo CD en 4 s |
+| Deployment Mailpit supprimé | Recréé par Argo CD en 7 s |
+| Mauvais canary + k6 | **Non rejoué** : la machine a saturé (charge moyenne ≈ 30) puis le nœud Kind s'est arrêté (code 137) |
+
+Problèmes trouvés, à traiter avec Doha :
+
+1. `dev.yaml` demande `api.imageTag: v6`, que le script ne construit pas : construire et charger `supportops-backend:v6`
+   avant de lancer le script.
+2. Toutes les routes `/api` répondent 502 : depuis `9220a3f`, nginx résout l'API à la requête et son `resolver`
+   ignore les domaines de recherche DNS, donc le nom court `api` échoue (`could not be resolved`). Vérifié : avec
+   `frontend.apiHost: api.supportops.svc.cluster.local`, `/api/auth/me` répond 401 et la connexion 200. Correctif non
+   appliqué dans Git (surcharge locale de l'Application). Le tag de `prod.yaml` est antérieur à ce commit : le défaut
+   apparaîtrait en production au prochain changement de tag.
+3. Avec 2 CPU, les demandes CPU remplissent le nœud (99 %) : un nouveau pod reste `Pending`. Prévoir au moins 4 CPU
+   pour le canary, ou réduire les réplicas et les demandes pour le labo.
