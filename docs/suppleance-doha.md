@@ -79,8 +79,8 @@ Problèmes trouvés, à traiter avec Doha :
    avant de lancer le script.
 2. Toutes les routes `/api` répondent 502 : depuis `9220a3f`, nginx résout l'API à la requête et son `resolver`
    ignore les domaines de recherche DNS, donc le nom court `api` échoue (`could not be resolved`). Vérifié : avec
-   `frontend.apiHost: api.supportops.svc.cluster.local`, `/api/auth/me` répond 401 et la connexion 200. Correctif non
-   appliqué dans Git (surcharge locale de l'Application). Le tag de `prod.yaml` est antérieur à ce commit : le défaut
+   `frontend.apiHost: api.supportops.svc.cluster.local`, `/api/auth/me` répond 401 et la connexion 200. Correctif du
+   chart proposé sur la branche `fix/frontend-api-dns`, à relire par Doha. Le tag de `prod.yaml` est antérieur à ce commit : le défaut
    apparaîtrait en production au prochain changement de tag.
 3. Avec 2 CPU, les demandes CPU remplissent le nœud (99 %) : un nouveau pod reste `Pending`. Prévoir au moins 4 CPU
    pour le canary, ou réduire les réplicas et les demandes pour le labo.
