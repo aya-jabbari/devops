@@ -65,6 +65,21 @@ Application déployée par Argo CD ; `scripts/demo-acte5.sh` (version avec comme
 | Après | users=5 tickets=4 comments=5 incidents=1 ticket_events=9 notifications=5 : **aucune perte sur les 6 tables** |
 | Argo CD après restauration | Les deux Applications `Synced/Healthy` |
 
+### Répétition depuis zéro (5 décembre 2026, 19:08-19:16 UTC)
+
+Nouveau serveur, puis les actes 1 et 5 à la suite.
+
+| Étape | Résultat |
+|---|---|
+| Acte 1 (`ARGOCD=1 scripts/aws-up.sh`) | Réussi du premier coup en environ **4 min** ; les deux Applications `Synced/Healthy` |
+| HTTPS | Interface en 200, TLS 1.3 |
+| Démarrage | Un pod `api` redémarré une fois (échec de démarrage lié à la base), puis stable |
+| Acte 5, premier lancement | **Échec** (code 141) avant toute sauvegarde : `| head -1` ferme le tube quand deux pods `api` répondent |
+| Correction | `sed -n 1p` dans `scripts/demo-acte5.sh`, puis relance complète réussie |
+| Suppression du pod Redis | Recréé en **6 s** |
+| Restauration sur base vierge | **7 s** |
+| Avant et après | users=5 tickets=4 comments=5 incidents=1 ticket_events=9 notifications=5 : **aucune perte** |
+
 ## Limites connues
 
 - Jeu de données de démonstration (quelques lignes) : la durée de 4 s ne se généralise pas à une grosse base.

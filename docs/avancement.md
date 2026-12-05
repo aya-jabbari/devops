@@ -49,13 +49,13 @@ AWS, compte de l'équipe sur le Free plan : région `eu-north-1` (Stockholm, imp
 | 1 | `terraform plan` et proposition d'amélioration (§5.3, fiche `docs/fiches-binomes.md`) | Maryam |
 | 2 | `restore-db.sh` sur une base vierge, résultat consigné (§5.3, même fiche) | Doha |
 | 3 | Relecture du patch KSOPS et des Applications ; montrer une mise à jour de secret par push sur `main` | Doha + Aya |
-| 4 | Coût réel de la session 2 | Aya |
-| 5 | Répétition générale des actes 1 et 5 (`docs/demo-actes-1-5.md`), vidéo | Aya |
+| 4 | Coût réel des sessions 2 et 3 | Aya |
+| 5 | Vidéo des actes 1 et 5 (répétition faite sur AWS le 5/12, `docs/demo-actes-1-5.md`) | Aya |
 | 6 | Suppléance de Doha (`docs/suppleance-doha.md`) : rejouer son labo Kind | Aya |
 
 ## Semaine 5
 
-- Répétition des actes 1 et 5 sur AWS, rapport de coûts final.
+- Vidéo des actes 1 et 5, rapport de coûts final.
 - Suppléance de Doha : savoir reproduire et présenter le chart, Argo CD et le canary (`scripts/dev-bootstrap-kind.sh`).
 
 ## Écarts assumés par rapport au cahier des charges

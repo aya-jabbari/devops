@@ -1,6 +1,6 @@
 # Déroulé des actes 1 et 5 (pilote : Aya)
 
-Durées mesurées sur AWS le 5 décembre 2026. Prévoir environ 15 minutes pour les deux actes, `destroy` compris.
+Répété depuis zéro sur AWS le 5 décembre 2026 (acte 1 : environ 4 min ; session complète : 8 min). Prévoir environ 15 minutes pour les deux actes, `destroy` compris.
 
 ## Avant de commencer (la veille)
 
