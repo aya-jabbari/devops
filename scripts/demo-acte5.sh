@@ -26,7 +26,10 @@ step "1/6 Demo data: comments and a monitoring incident, through the real API"
 if [ "${SKIP_DEMO_DATA:-0}" = "1" ]; then
   echo "Skipped (SKIP_DEMO_DATA=1)."
 else
-  kubectl -n "${NAMESPACE}" exec -i deploy/api -c api -- python - < scripts/demo-data.py
+  # Pick a running api pod by label: "deploy/api" does not exist when the api is an Argo Rollout.
+  api_pod="$(kubectl -n "${NAMESPACE}" get pod -l app.kubernetes.io/component=api --field-selector=status.phase=Running -o name | sed -n 1p)"
+  [ -n "${api_pod}" ] || { echo "ERROR: no running api pod." >&2; exit 1; }
+  kubectl -n "${NAMESPACE}" exec -i "${api_pod}" -c api -- python - < scripts/demo-data.py
 fi
 # Notifications are written by the Celery worker: wait until the counts stop moving.
 prev=""; for _ in $(seq 1 12); do
@@ -50,7 +53,7 @@ echo "Before: ${before}"
 echo "${backup_out}"
 
 step "3/6 Self-healing: delete the Redis pod (volume keeps its data)"
-old="$(kubectl -n "${NAMESPACE}" get pod -l app.kubernetes.io/component=redis -o name | head -1)"
+old="$(kubectl -n "${NAMESPACE}" get pod -l app.kubernetes.io/component=redis -o name | sed -n 1p)"
 kubectl -n "${NAMESPACE}" delete "${old}" --wait=false
 start=$(date +%s)
 kubectl -n "${NAMESPACE}" rollout status "deploy/${RELEASE}-redis" --timeout=120s

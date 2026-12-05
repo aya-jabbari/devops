@@ -17,6 +17,7 @@ Ubuntu 24.04 ; **cloud-init** y installe K3s sans intervention. Cette version re
 cp infrastructure/terraform/terraform.tfvars.example infrastructure/terraform/terraform.tfvars   # une fois
 export AWS_PROFILE=supportops
 scripts/aws-up.sh       # apply (confirmation demandée), kubeconfig, nœud Ready, HTTPS, secrets
+ARGOCD=1 scripts/aws-up.sh   # acte 1 complet : en plus, Argo CD + KSOPS déchiffrent les secrets et déploient l'application
 scripts/aws-down.sh     # destroy (confirmation demandée), puis preuve qu'il ne reste rien de facturable
 ```
 

@@ -1,6 +1,6 @@
 # Avancement : pôle Aya (Cloud, données et résilience)
 
-Mis à jour le 3 décembre 2026 (semaine 5). Référence : cahier des charges v2.1 (§5, §6, §7).
+Mis à jour le 5 décembre 2026 (semaine 5). Référence : cahier des charges v2.1 (§5, §6, §7).
 
 Légende : ✅ fait et vérifié · 🟡 écrit, vérifié partiellement (local ou sans cluster) · ⬜ pas commencé
 
@@ -14,11 +14,11 @@ AWS, compte de l'équipe sur le Free plan : région `eu-north-1` (Stockholm, imp
 | Terraform : VPC, sous-réseau, groupe de sécurité minimal, IP élastique, VM Ubuntu, clé SSH | ✅ | `infrastructure/terraform/` | `apply` (16 ressources) et `destroy` le 22/11 ; plan suivant à `No changes` après correction du remplacement en boucle |
 | cloud-init : K3s sans intervention | ✅ | `cloud-init.yaml` | Nœud `Ready` environ 1 min après la création de l'instance |
 | Export du kubeconfig | ✅ | `scripts/get-kubeconfig.sh` | `kubectl` depuis le poste, API limitée à l'IP d'administration |
-| Bring-up et teardown en une commande | 🟡 | `scripts/aws-up.sh`, `scripts/aws-down.sh` | Contrôles préalables et vérification des restes testés contre le vrai compte (lecture seule) ; enchaînement complet à rejouer à la prochaine session |
+| Bring-up et teardown en une commande | ✅ | `scripts/aws-up.sh`, `scripts/aws-down.sh` | Session 2 du 5/12 de bout en bout ; course au démarrage de Traefik corrigée |
 | Règle de pare-feu et sortie Terraform pour Argo CD | ✅ | `network.tf`, `outputs.tf` | Port 30443 limité à l'IP d'administration ; `0.0.0.0/0` refusé par validation |
 | Job CI de validation Terraform (§5.3, avec Maryam) | ✅ | `.github/workflows/ci.yml` | Exécuté à chaque PR (CI verte sur `main`) |
 | Accès de l'équipe au compte | ✅ | `docs/guide-acces-aws.md` | Utilisateur IAM `aya`, aucune clé dans Git |
-| Rapport de coûts | 🟡 | `docs/rapport-couts.md` | Prix unitaires officiels, estimation de la session 1 (≈ 0,09 $), projections ; coût réel Cost Explorer à relever |
+| Rapport de coûts | 🟡 | `docs/rapport-couts.md` | Session 1 mesurée (0,086 $), session 2 estimée (≈ 0,023 $), bilan ; coût réel de la session 2 à relever le 6/12 |
 
 ## Secrets, données, réseau
 
@@ -27,9 +27,9 @@ AWS, compte de l'équipe sur le Free plan : région `eu-north-1` (Stockholm, imp
 | SOPS + Age : règles, Secret chiffré, contrôle anti-clair | ✅ | `.sops.yaml`, `deploy/secrets/`, `scripts/` | 3 destinataires (Aya, Maryam, Doha, PR #21) ; ma clé déchiffre toujours |
 | Rotation de clé | ✅ | `docs/secrets-sops-age.md` | Rejouée le 9/11 : l'ancienne clé est refusée après retrait |
 | Secrets déchiffrés dans le cluster (acte 1) | ✅ | `scripts/secrets-apply.sh` | Sur AWS le 22/11 : 6 valeurs identiques au fichier SOPS (empreintes comparées) |
-| Déchiffrement par Argo CD (KSOPS) | 🟡 | `deploy/secrets/kustomization.yaml`, `scripts/argocd-age-key.sh`, `deploy/argocd/ksops-repo-server-patch.yaml` | `kustomize build` identique à Argo CD : OK en local, refus avec une mauvaise clé ; à appliquer sur AWS avec Doha |
+| Déchiffrement par Argo CD (KSOPS) | ✅ | `scripts/argocd-bootstrap.sh`, `deploy/argocd/ksops-repo-server-patch.yaml` | Sur AWS le 5/12 : Secret créé par Argo CD, 6 valeurs identiques ; mise à jour par un push sur `main` à montrer ; relecture de Doha |
 | PVC PostgreSQL et Redis (`local-path`) | ✅ | `templates/postgres.yaml`, `templates/redis.yaml` | Sur AWS : pod PostgreSQL supprimé, recréé en 8 s, données identiques (empreinte MD5) |
-| Traefik et TLS | 🟡 | `scripts/tls-setup.sh`, `deploy/tls/tlsstore.yaml`, `docs/tls-traefik.md` | Certificat par défaut de Traefik pour l'IP et `<ip>.sslip.io` ; vérifié sans cluster, à tester sur AWS |
+| Traefik et TLS | ✅ | `scripts/tls-setup.sh`, `deploy/tls/tlsstore.yaml` | Sur AWS le 5/12 : HTTPS 200 (TLS 1.3) par nom `sslip.io` et par IP |
 | Alerte espace disque des PVC (§5.3, avec Maryam) | ✅ | `monitoring/alert_rules.yml` | Validée par Maryam avec `promtool` et dans Prometheus (Minikube) |
 | `prod.yaml` pour l'infrastructure réelle (§5.3, avec Doha) | ✅ | `deploy/environments/prod.yaml` | Application déployée sur AWS avec ces valeurs le 22/11 (7 pods Running) |
 
@@ -39,33 +39,23 @@ AWS, compte de l'équipe sur le Free plan : région `eu-north-1` (Stockholm, imp
 |---|---|---|---|
 | Sauvegarde PostgreSQL | ✅ | `scripts/backup-db.sh` | Dump créé, dump vide refusé, pas de fichier partiel |
 | Restauration sur base vierge | ✅ | `scripts/restore-db.sh` | Sur AWS : restaurée en 6 s, aucune perte |
-| Acte 5 scripté | ✅ / 🟡 | `scripts/demo-acte5.sh`, `scripts/demo-data.py` | Joué sur AWS le 22/11 sans perte ; nouvelle version (commentaires, incident, 6 tables) à rejouer sur le cluster |
+| Acte 5 scripté | ✅ | `scripts/demo-acte5.sh`, `scripts/demo-data.py` | Sur AWS le 5/12 : aucune perte sur les 6 tables, restauration en 5 s |
 | Rapport de restauration | ✅ | `docs/restauration-rapport.md` | k3d (9/11) et AWS (22/11) |
 
-## Prochaine session AWS (à regrouper pour économiser les crédits)
+## Ce qui reste
 
-```bash
-scripts/aws-up.sh        # nœud, kubeconfig, HTTPS, secrets
-```
-
-| # | Quoi | Qui | Critère |
-|---|---|---|---|
-| 1 | HTTPS : `curl -kv https://<ip>.sslip.io/health` | Aya | Traefik et TLS |
-| 2 | Argo CD + patch KSOPS + `argocd-age-key.sh` + `application-secrets.yaml` ; changer une valeur sur `main` | Doha + Aya | Secrets déchiffrés par Argo CD, acte 1 sans manipulation |
-| 3 | Argo Rollouts et kube-prometheus-stack sur le nœud (release `monitoring`, namespace `monitoring`) | Doha, Maryam | Canary en production |
-| 4 | `scripts/demo-acte5.sh` (nouvelle version) | Aya | Restauration de toutes les tables |
-| 5 | `terraform plan` par Maryam, `restore-db.sh` par Doha (§5.3) | Maryam, Doha | Contributions croisées |
-
-```bash
-scripts/aws-down.sh      # destroy + preuve qu'il ne reste rien de facturable
-```
-
-Capacité : `m7i-flex.large` a 8 Go. Session du 22/11 : 17 % de mémoire utilisée avec K3s et l'application seuls ; Argo CD,
-Argo Rollouts et kube-prometheus-stack (≈ 2 à 3 Go) tiennent dans la marge.
+| # | Quoi | Qui |
+|---|---|---|
+| 1 | `terraform plan` et proposition d'amélioration (§5.3, fiche `docs/fiches-binomes.md`) | Maryam |
+| 2 | `restore-db.sh` sur une base vierge, résultat consigné (§5.3, même fiche) | Doha |
+| 3 | Relecture du patch KSOPS et des Applications ; montrer une mise à jour de secret par push sur `main` | Doha + Aya |
+| 4 | Coût réel des sessions 2 et 3 | Aya |
+| 5 | Vidéo des actes 1 et 5 (répétition faite sur AWS le 5/12, `docs/demo-actes-1-5.md`) | Aya |
+| 6 | Suppléance de Doha (`docs/suppleance-doha.md`) : rejouer son labo Kind | Aya |
 
 ## Semaine 5
 
-- Répétition des actes 1 et 5 sur AWS, rapport de coûts final.
+- Vidéo des actes 1 et 5, rapport de coûts final.
 - Suppléance de Doha : savoir reproduire et présenter le chart, Argo CD et le canary (`scripts/dev-bootstrap-kind.sh`).
 
 ## Écarts assumés par rapport au cahier des charges

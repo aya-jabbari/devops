@@ -16,8 +16,12 @@ spec:
         # Copies the ksops and kustomize binaries into a shared volume (same version as the local check).
         - name: install-ksops
           image: viaductoss/ksops:v4.5.1
-          command: ["/bin/sh", "-c"]
-          args: ["mv ksops kustomize /custom-tools/"]
+          # The image has no shell: use its own installer (KSOPS README).
+          command: ["/usr/local/bin/ksops", "install", "--with-kustomize", "/custom-tools"]
+          args: []
+          resources:
+            requests: { cpu: 10m, memory: 32Mi }
+            limits: { cpu: 200m, memory: 128Mi }
           volumeMounts:
             - { name: custom-tools, mountPath: /custom-tools }
       containers:

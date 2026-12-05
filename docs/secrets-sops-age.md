@@ -106,7 +106,13 @@ Objectif : qu'un push sur `main` mette à jour le Secret `supportops-secrets` **
 | `deploy/argocd/ksops-repo-server-patch.yaml` | Installe `ksops` et `kustomize` dans `argocd-repo-server`, monte la clé | proposé par Aya, **à valider par Doha** |
 | `deploy/argocd/application-secrets.yaml` | Application Argo CD du Secret | proposé par Aya, **à valider par Doha** |
 
-### Mise en place sur un cluster (une fois, après l'installation d'Argo CD)
+### En une commande sur AWS
+
+```bash
+ARGOCD=1 scripts/aws-up.sh        # ou, sur un nœud déjà créé : scripts/argocd-bootstrap.sh
+```
+
+### Détail des étapes (une fois par cluster)
 
 ```bash
 scripts/argocd-age-key.sh                                   # 1. clé Age -> Secret sops-age (Aya, clé jamais dans Git)
@@ -135,5 +141,11 @@ kustomize build --enable-alpha-plugins --enable-exec deploy/secrets
 - Avec une autre clé Age, ou sans clé : la construction échoue (code 1). Argo CD afficherait l'Application en erreur
   au lieu de déployer un Secret vide.
 
-**Reste à faire avec Doha, sur le cluster AWS** : appliquer le patch du repo-server et l'Application, vérifier
-`Synced/Healthy`, puis modifier une valeur chiffrée sur `main` et constater la mise à jour du Secret sans `kubectl`.
+**Faite sur AWS le 5 décembre 2026** avec `ARGOCD=1 scripts/aws-up.sh` (Argo CD v3.1.16) : le Secret n'a jamais été
+appliqué à la main ; il porte le suivi Argo CD (`supportops-secrets:/Secret:supportops/supportops-secrets`), ses six
+valeurs sont identiques au fichier SOPS, et les Applications `supportops-secrets` et `supportops-prod` sont
+`Synced/Healthy`. Défaut corrigé à cette occasion : l'image `viaductoss/ksops` n'a pas de shell, le patch utilise
+désormais `ksops install`.
+
+**Reste à montrer** : modifier une valeur chiffrée sur `main` et constater la mise à jour du Secret sans `kubectl`.
+Relecture du patch et des Applications par Doha.

@@ -67,7 +67,9 @@ curl -kv https://<ip-avec-tirets>.sslip.io/health 2>&1 | grep -E 'subject:|subje
 **Vérifié le 22 novembre 2026, sans cluster** : le certificat généré contient bien les trois noms
 (`DNS:supportops.local, DNS:56-228-0-126.sslip.io, IP Address:56.228.0.126`), la clé est supprimée du dossier
 temporaire, une IP invalide est refusée, et `56-228-0-126.sslip.io` résout vers `56.228.0.126`.
-**Reste à vérifier sur le cluster AWS** : `curl` ci-dessus et l'application dans le navigateur.
+**Vérifié sur AWS le 5 décembre 2026** (`13.50.166.182`) : `https://13-50-166-182.sslip.io/health` répond 200 en
+HTTP/2 et TLS 1.3, certificat `CN=supportops.local` avec les trois noms attendus ; interface (`/`) 200, accès par IP 200,
+connexion `user1` en HTTPS OK ; sans `-k`, curl refuse le certificat auto-signé (code 60), comme attendu.
 
 ## Pour Doha (Ingress du chart)
 
