@@ -278,7 +278,7 @@ Légende : ✅ fait · 🟡 partiel · ⬜ pas commencé
 | Argo CD (GitOps, auto-sync, self-heal) | ✅ sur Kind · 🟡 sur AWS | Auto-guérison prouvée (tests 2 et 3) ; pas encore installé sur la VM AWS |
 | Argo Rollouts (canary, abandon automatique) | ✅ sur Kind · 🟡 sur AWS | Promotion et abandon automatiques prouvés (voir section Doha) ; désactivé dans `prod.yaml` |
 | Audit Trivy, doublon Gitleaks dans `ci.yml`, `.trivyignore` | 🟡 | À faire |
-| Déchiffrement des secrets dans Argo CD (KSOPS) | 🟡 | Générateur et script de clé fusionnés, vérifiés en local (clé de Doha incluse depuis la PR #21) ; patch du repo-server à appliquer sur AWS avec Doha |
+| Déchiffrement des secrets dans Argo CD (KSOPS) | ✅ | Vérifié sur AWS le 5/12 : `ARGOCD=1 scripts/aws-up.sh`, Applications `Synced/Healthy` |
 | Terraform et cloud (réseau, VM, k3s) | ✅ | AWS `eu-north-1`, `apply`/`destroy` vérifiés le 22/11 ; `scripts/aws-up.sh` et `aws-down.sh` ; coûts dans `docs/rapport-couts.md` |
 | Prometheus, Alertmanager, Grafana, règles d'alerte | ⬜ | `monitoring/` est vide |
 | Tests de charge k6 | ⬜ | `load-tests/` est vide |

@@ -50,14 +50,26 @@ déployée par le chart avec `deploy/environments/prod.yaml` (images GHCR `9611e
 | État final | 5 utilisateurs, 4 tickets, 4 événements, 1 notification : **aucune perte** |
 | Application après restauration | Connexion `user1` via Traefik OK, aucun pod redémarré |
 
+## Acte 5 complet sur AWS (5 décembre 2026)
+
+Application déployée par Argo CD ; `scripts/demo-acte5.sh` (version avec commentaires, incident et 6 tables).
+
+| Étape | Résultat |
+|---|---|
+| Données ajoutées par l'API | 5 commentaires, 1 incident (webhook authentifié) |
+| Avant | users=5 tickets=4 comments=5 incidents=1 ticket_events=9 notifications=5 |
+| Sauvegarde | `backups/supportops-20261205T184006Z.dump`, 23 451 octets |
+| Suppression du pod Redis | Recréé par Kubernetes en **5 s** |
+| Destruction volontaire | `TRUNCATE tickets CASCADE` : 5 tables à 0 |
+| Restauration sur base vierge | **5 s** |
+| Après | users=5 tickets=4 comments=5 incidents=1 ticket_events=9 notifications=5 : **aucune perte sur les 6 tables** |
+| Argo CD après restauration | Les deux Applications `Synced/Healthy` |
+
 ## Limites connues
 
 - Jeu de données de démonstration (quelques lignes) : la durée de 4 s ne se généralise pas à une grosse base.
 - ~~Test sur k3d uniquement~~ : rejoué sur AWS le 22 novembre 2026 (voir plus haut).
-- Les tables `comments` et `incidents` étaient vides lors des tests du 9 et du 22 novembre. Depuis, `demo-acte5.sh` crée d'abord
-  des commentaires et un incident via la vraie API (`scripts/demo-data.py`), refuse de continuer si l'une de ces tables est vide,
-  et compare les six tables (users, tickets, comments, incidents, ticket_events, notifications). **À rejouer** à la prochaine
-  session sur AWS : seul `demo-data.py` a été vérifié, contre l'API lancée en local (commentaires et incidents bien créés).
+- ~~Tables `comments` et `incidents` vides~~ : couvertes par le rejeu complet du 5 décembre 2026.
 - Les sauvegardes restent sur le poste (`backups/`, ignoré par Git). Une copie hors machine reste à prévoir.
 
 ## Rejouer

@@ -1,7 +1,7 @@
 """Add realistic demo data through the real API: comments and a monitoring incident.
 
 Runs INSIDE the api pod, so it needs nothing but the standard library:
-    kubectl -n supportops exec -i deploy/api -c api -- python - < scripts/demo-data.py
+    kubectl -n supportops exec -i <running api pod> -c api -- python - < scripts/demo-data.py
 
 - Comments: tech1 and user1 comment on tickets they can see (ticket_events and notifications follow).
 - Incident: one firing Alertmanager alert sent to the authenticated webhook (creates one incident).

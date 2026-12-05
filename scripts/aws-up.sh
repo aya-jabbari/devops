@@ -3,7 +3,7 @@
 #   preflight -> terraform apply -> kubeconfig -> node Ready -> HTTPS (Traefik) -> secrets.
 # Argo CD, Argo Rollouts, Prometheus and the app itself are installed afterwards by their owners.
 # Usage: scripts/aws-up.sh            (asks for terraform confirmation; AUTO_APPROVE=1 to skip it)
-# Env:   AWS_PROFILE (default supportops); EXTRA_ADMIN_CIDRS="a.b.c.d/32,..." to also allow teammates.
+# Env:   ARGOCD=1 installs Argo CD + KSOPS and deploys the app; AWS_PROFILE (default supportops); EXTRA_ADMIN_CIDRS="a.b.c.d/32,..." to also allow teammates.
 # Costs money while the node runs: finish with scripts/aws-down.sh.
 set -euo pipefail
 
@@ -45,17 +45,21 @@ ssh-keygen -R "$ip" >/dev/null 2>&1 || true    # an Elastic IP can come back wit
 SSH_USER=ubuntu scripts/get-kubeconfig.sh "$ip" kubeconfig
 export KUBECONFIG="$PWD/kubeconfig"
 kubectl wait --for=condition=Ready node --all --timeout=180s
+# K3s installs Traefik through a Helm job: the Deployment appears a little after the node is Ready.
+for _ in $(seq 1 60); do kubectl -n kube-system get deploy traefik >/dev/null 2>&1 && break; sleep 5; done
 kubectl -n kube-system rollout status deploy/traefik --timeout=300s
 
 step "HTTPS (Traefik default certificate)"
 scripts/tls-setup.sh "$ip"
 
 step "Secrets"
-if kubectl get namespace argocd >/dev/null 2>&1; then
+if [ "${ARGOCD:-0}" = "1" ]; then
+  scripts/argocd-bootstrap.sh                  # Argo CD + KSOPS decrypt the secrets and deploy the app (act 1)
+elif kubectl get namespace argocd >/dev/null 2>&1; then
   scripts/argocd-age-key.sh                    # Argo CD present: KSOPS decrypts in the cluster
 else
-  scripts/secrets-apply.sh                     # no Argo CD yet: plan B (spec §5.2), decrypted from this machine
-  echo "(When Argo CD is installed: scripts/argocd-age-key.sh, then the KSOPS steps in docs/secrets-sops-age.md.)"
+  scripts/secrets-apply.sh                     # no Argo CD: plan B (spec §5.2), decrypted from this machine
+  echo "(For act 1 without manual steps: ARGOCD=1 scripts/aws-up.sh)"
 fi
 
 step "Ready"
@@ -64,6 +68,6 @@ Node      : $(kubectl get nodes --no-headers | awk '{print $1, $2, $5}')
 SSH       : ssh ubuntu@${ip}
 kubectl   : export KUBECONFIG=$PWD/kubeconfig
 HTTPS     : https://${ip//./-}.sslip.io/   (self-signed)
-Next      : install Argo CD + KSOPS and the app (Doha), Prometheus (Maryam) -- see README "Production (AWS)".
+Next      : Argo Rollouts (Doha) and Prometheus (Maryam) -- see README "Production (AWS)".
 Billing   : running since ${started}. Stop it with scripts/aws-down.sh
 EOF

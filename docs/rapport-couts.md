@@ -45,6 +45,7 @@ de son allocation à sa libération.
 | # | Date | Allocation IP | Instance créée | Destruction | Durée instance | Durée IP | Activité |
 |---|---|---|---|---|---|---|---|
 | 1 | 22/11/2026 | 12:33 | 12:36 | 13:23-13:24 | 47 min (0,78 h) | 52 min (0,86 h) | Premier `apply`, K3s, secrets SOPS, déploiement Helm, persistance PVC, acte 5, `destroy` · **0,086 $ mesurés, 0,11 $ de crédits** |
+| 2 | 05/12/2026 | 18:30 | 18:30 | 18:43 | ≈ 12 min (0,21 h) | ≈ 13 min (0,22 h) | `ARGOCD=1 aws-up.sh` : Argo CD + KSOPS, application déployée par GitOps, HTTPS, acte 5 sur 6 tables, `aws-down.sh` · **≈ 0,023 $ estimés** |
 
 ### Coût de la session 1
 
@@ -88,6 +89,26 @@ AWS_PROFILE=supportops aws freetier get-account-plan-state --region us-east-1 \
 
 `terraform state list` vide ; dans `eu-north-1` : 0 instance, 0 IP élastique, 0 volume EBS, 0 paire de clés. Seul reste
 le VPC par défaut du compte (gratuit, préexistant).
+
+### Coût de la session 2
+
+Estimation d'après `infrastructure/terraform/sessions.log` : 0,21 h × (0,10175 + 0,00344) $ + 0,22 h × 0,005 $ ≈ **0,023 $**.
+La facturation du 5 décembre n'est publiée qu'avec un délai (jusqu'à 24 h) : le solde affichait encore 139,89 $ juste après
+le `destroy`. **Coût réel à relever à partir du 6 décembre** avec les commandes ci-dessus (période 2026-12-05 → 2026-12-06).
+
+Vérification après destruction (script `aws-down.sh`) : 0 instance, 0 IP élastique, 0 volume, 0 paire de clés, état
+Terraform vide.
+
+## Bilan au 5 décembre 2026
+
+| | Sessions | Durée d'instance | Coût au prix catalogue | Payé |
+|---|---|---|---|---|
+| Session 1 (mesurée) | 1 | 0,78 h | 0,086 $ | 0 $ |
+| Session 2 (estimée) | 1 | 0,21 h | ≈ 0,023 $ | 0 $ |
+| **Total** | 2 | **≈ 1 h** | **≈ 0,11 $** | **0 $** (crédits Free plan) |
+
+Il reste environ 139,9 $ de crédits : moins de 0,2 % consommés. La démonstration finale et ses répétitions (≈ 8 h)
+coûteront moins de 1 $.
 
 ## Projections
 
