@@ -25,7 +25,12 @@ spec:
             - { name: http, containerPort: 80 }
           env:
             - name: API_HOST
-              value: {{ .Values.frontend.apiHost | quote }}
+              # Full name: nginx's runtime resolver ignores the DNS search domains, so "api" alone fails.
+              {{- $apiHost := .Values.frontend.apiHost }}
+              {{- if not (contains "." $apiHost) }}
+              {{- $apiHost = printf "%s.%s.svc.cluster.local" $apiHost .Release.Namespace }}
+              {{- end }}
+              value: {{ $apiHost | quote }}
           readinessProbe:
             httpGet: { path: /, port: http }
             initialDelaySeconds: 3
