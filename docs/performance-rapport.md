@@ -45,6 +45,24 @@ Environnement testé : Docker Compose local (`supportops-backend-1`, 1 worker Uv
   - Max : `1.15 s`
 - **Réseau** : `183 MB` reçus (`2.2 MB/s`), `500 kB` envoyés (`6.0 kB/s`)
 
+### C. Canary défectueux sous incident provoqué (`FAULT_RATE=0.5` sur Minikube)
+
+Test exécuté le 6 décembre 2026 sur Minikube (4 Go RAM, 2 CPU) avec Argo Rollouts, `AnalysisTemplate` (`api-error-rate`) et `kube-prometheus-stack`, en déployant une révision canary `v7` avec `FAULT_RATE="0.5"` (50 % d'erreurs HTTP 500 sur `/api/`, `/readyz` et `/metrics` maintenus sains) sous charge `load-tests/canary-stress.js` (`10 VUs`, `75 s` contre `http://api:8000`) :
+
+- **Durée d'exécution k6** : `1m16.2s` — `1381` itérations complètes (`0` interrompue), `18.13 itér/s`
+- **Requêtes HTTP** : `2763` requêtes (`36.27 req/s`)
+- **Checks fonctionnels** : `73.76 %` (`2039 / 2764` réussis) :
+  - `readyz is 200` : ✅ `100 %` (les sondes de disponibilité restent saines)
+  - `tickets is 200` : ❌ `47 %` (`656` succès / `725` échecs HTTP 500)
+- **Taux d'erreurs (`http_req_failed`)** : **`26.23 %`** (`725 / 2763`) — ❌ seuil `< 2 %` dépassé
+- **Latence (`http_req_duration`)** : `avg = 117.91 ms`, `med = 19.04 ms`, `p(90) = 300.41 ms`, `p(95) = 410.44 ms`, `max = 8.48 s`
+- **Réseau** : `1.0 MB` reçus (`13 kB/s`), `398 kB` envoyés (`5.2 kB/s`)
+
+#### Verdict Argo Rollouts (`AnalysisRun`)
+- L'`AnalysisRun` (`api-7565b959cc-2`) a interrogé Prometheus toutes les 30 s avec la requête PromQL de référence (`error-rate-5xx < 0.02`, `failureLimit: 1`).
+- Mesures relevées par Prometheus : **`0.1729` (17,29 %)** puis **`0.1547` (15,47 %)** — toutes deux largement supérieures au seuil de `2 %`.
+- Résultat : `Metric "error-rate-5xx" assessed Failed due to failed (2) > failureLimit (1)` → **abandon et rollback automatique** du canary vers la version stable.
+
 ---
 
 ## 3. Analyse et recommandations
@@ -59,6 +77,6 @@ Environnement testé : Docker Compose local (`supportops-backend-1`, 1 worker Uv
 
 ---
 
-## 4. Prochaine étape (intégration cluster & incident provoqué)
+## 4. Conclusion
 
-- Rejouer `load-tests/canary-stress.js` contre le cluster Kubernetes cible lors de l'intégration avec Doha (`AnalysisTemplate` Argo Rollouts) afin de documenter les mesures **sous incident provoqué (erreurs 5xx > 2 %)** et le rollback automatique (Acte 4).
+L'ensemble des trois scénarios (nominal, charge soutenue 20 VUs et incident provoqué `FAULT_RATE=0.5` sous Argo Rollouts) est validé. Il ne reste pour la soutenance (Acte 4) qu'à rejouer ce scénario en direct avec Doha sur le cluster de démonstration.
