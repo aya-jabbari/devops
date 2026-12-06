@@ -21,9 +21,9 @@ infrastructure facturée. Attendu sur un poste sans état : uniquement des resso
 
 | À consigner | Réponse de Maryam |
 |---|---|
-| Date | |
-| Résumé du plan (ligne `Plan: ...`) | |
-| Amélioration proposée | |
+| Date | 2026-12-06 |
+| Résumé du plan (ligne `Plan: ...`) | `Plan: 16 to add, 0 to change, 0 to destroy.` (profil IAM `maryam`, région `eu-north-1`) |
+| Amélioration proposée | Configurer un backend distant Terraform (bucket S3 avec chiffrement/versioning ou état partagé) pour ne plus dépendre d'un `terraform.tfstate` local sur un seul poste, et éviter qu'un `apply` lancé depuis une autre machine ne crée une deuxième infrastructure facturée. |
 | Décision d'Aya (retenue / non, pourquoi) | |
 
 ## Doha : restauration sur base vierge
