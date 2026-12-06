@@ -116,3 +116,41 @@ def test_webhook_rejects_invalid_payload(client, monkeypatch):
     )
 
     assert response.status_code == 422
+
+
+def test_webhook_skips_celery_when_notifications_disabled(client, monkeypatch):
+    from app import incident_service
+    from app.config import settings
+
+    called = []
+    monkeypatch.setattr(settings, "alertmanager_webhook_secret", "test-secret")
+    monkeypatch.setattr(settings, "notifications_enabled", False)
+    monkeypatch.setattr(incident_service.notify_incident, "delay", lambda *a, **kw: called.append(a))
+
+    response = client.post(
+        "/api/webhooks/alertmanager",
+        json=alert_payload(fingerprint="disabled-notif"),
+        headers={"Authorization": "Bearer test-secret"},
+    )
+
+    assert response.status_code == 202
+    assert called == []
+
+
+def test_webhook_enqueues_celery_when_notifications_enabled(client, monkeypatch):
+    from app import incident_service
+    from app.config import settings
+
+    called = []
+    monkeypatch.setattr(settings, "alertmanager_webhook_secret", "test-secret")
+    monkeypatch.setattr(settings, "notifications_enabled", True)
+    monkeypatch.setattr(incident_service.notify_incident, "delay", lambda *a, **kw: called.append(a))
+
+    response = client.post(
+        "/api/webhooks/alertmanager",
+        json=alert_payload(fingerprint="enabled-notif"),
+        headers={"Authorization": "Bearer test-secret"},
+    )
+
+    assert response.status_code == 202
+    assert len(called) == 1
