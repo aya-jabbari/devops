@@ -275,7 +275,7 @@ Légende : ✅ fait · 🟡 partiel · ⬜ pas commencé
 
 | Chantier | État | Détail |
 |---|---|---|
-| CI GitHub Actions (tests, build image, Gitleaks, Trivy) | 🟡 | `ci.yml` présent. Pas de publication vers GHCR |
+| CI GitHub Actions (tests, build image, Gitleaks, Trivy) | ✅ | `ci.yml` + `security.yml` actifs, publication GHCR avec le SHA sur `main`, blocage PR validé |
 | Chart Helm : API, frontend, Redis, worker, scheduler, PostgreSQL, Mailpit, Ingress | ✅ | Déployé et vérifié sur Kind ; persistance et probes testées ; `helm template` OK avec `dev.yaml` et `prod.yaml` |
 | Secrets chiffrés (SOPS + age) | ✅ | 3 destinataires (Aya, Maryam, Doha), rotation rejouée, déchiffrés dans le cluster AWS le 22/11 (`docs/secrets-sops-age.md`) |
 | Argo CD (GitOps, auto-sync, self-heal) | ✅ sur Kind · 🟡 sur AWS | Auto-guérison prouvée (tests 2 et 3) ; pas encore installé sur la VM AWS |
@@ -283,8 +283,8 @@ Légende : ✅ fait · 🟡 partiel · ⬜ pas commencé
 | Audit Trivy, doublon Gitleaks dans `ci.yml`, `.trivyignore` | 🟡 | À faire |
 | Déchiffrement des secrets dans Argo CD (KSOPS) | ✅ | Vérifié sur AWS le 5/12 : `ARGOCD=1 scripts/aws-up.sh`, Applications `Synced/Healthy` |
 | Terraform et cloud (réseau, VM, k3s) | ✅ | AWS `eu-north-1`, `apply`/`destroy` vérifiés le 22/11 ; `scripts/aws-up.sh` et `aws-down.sh` ; coûts dans `docs/rapport-couts.md` |
-| Prometheus, Alertmanager, Grafana, règles d'alerte | ⬜ | `monitoring/` est vide |
-| Tests de charge k6 | ⬜ | `load-tests/` est vide |
+| Prometheus, Alertmanager, Grafana, règles d'alerte | ✅ | `monitoring/` (`alert_rules.yml`, `alertmanager.yml`, `dashboards/supportops-overview.json`, `prometheusrule-storage.yaml`) ; validé avec Prometheus et Alertmanager |
+| Tests de charge k6 | ✅ | `load-tests/` (`baseline.js`, `canary-stress.js`) et `docs/performance-rapport.md` (nominal, 20 VUs et incident provoqué) |
 | Sauvegarde et restauration PostgreSQL | ✅ | `backup-db.sh`, `restore-db.sh`, acte 5 rejoué sur AWS sans perte (`docs/restauration-rapport.md`) |
 
 ### Points à surveiller

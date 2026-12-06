@@ -41,9 +41,11 @@ export default function (data) {
     Authorization: `Bearer ${data.token}`,
   };
 
-  const readyRes = http.get(`${BASE_URL}/readyz`);
-  check(readyRes, {
-    "readyz is 200": (r) => r.status === 200,
+  const meRes = http.get(`${BASE_URL}/api/auth/me`, {
+    headers: authHeaders,
+  });
+  check(meRes, {
+    "auth/me is 200": (r) => r.status === 200,
   });
 
   const ticketsRes = http.get(`${BASE_URL}/api/tickets`, {
