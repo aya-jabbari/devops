@@ -1,7 +1,7 @@
 # Suppléance de Doha : reproduire et présenter son pôle
 
 Fiche d'Aya. Source : section « Périmètre de Doha » du README, chart et AnalysisTemplate. **Rejoué en partie par
-Aya le 5 décembre 2026** (voir « Résultat du rejeu ») ; le mauvais canary reste à rejouer.
+Aya le 5 décembre 2026** (voir « Résultat du rejeu ») ; le mauvais canary a été rejoué par Doha, pas encore sur le poste d'Aya.
 
 ## Rejouer le labo (Kind)
 
@@ -71,7 +71,7 @@ requête que l'analyse) → alerte Alertmanager → webhook → ticket critique 
 | Pod `api` supprimé | Remplacé par Kubernetes (29 s, attente du Rollout comprise) |
 | Worker mis à 0 réplique | Rétabli par Argo CD en 4 s |
 | Deployment Mailpit supprimé | Recréé par Argo CD en 7 s |
-| Mauvais canary + k6 | **Non rejoué** : la machine a saturé (charge moyenne ≈ 30) puis le nœud Kind s'est arrêté (code 137) |
+| Mauvais canary + k6 | Non rejoué sur ce poste : la machine a saturé (charge moyenne ≈ 30) puis le nœud Kind s'est arrêté (code 137). **Rejoué ensuite par Doha** (PR #48, `docs/guide-helm-gitops.md`) : canary abandonné, 5 pods stables intacts, 151 requêtes en échec sur 11 611 (1,30 %) |
 
 Problèmes trouvés, à traiter avec Doha :
 

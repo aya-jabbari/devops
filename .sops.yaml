@@ -1,5 +1,6 @@
 # SOPS rules. Only PUBLIC age keys live here (safe to commit).
-# Recipients: Aya, Maryam, Doha. To add or remove a key, edit the list below, then run
+# Recipients: Aya, Maryam, Doha (age15gw...). age1fmca... was added as Doha's key on 2026-11-09: to confirm, remove if unused.
+# To add or remove a key, edit the list below, then run
 # `sops updatekeys deploy/secrets/*.enc.yaml` (see docs/secrets-sops-age.md).
 creation_rules:
   - path_regex: deploy/secrets/.*\.enc\.yaml$
@@ -7,4 +8,5 @@ creation_rules:
     age: >-
       age10slq2ksk7yvjvkefxe45tdkhkznlczmgpuuecynajsjzdlz5qgmqhau48p,
       age1km7shjk8p8hc7gr93tfhh3gh5zv5wwdtgdsspsh7724xluk6ksfqjy5h06,
-      age1fmca8375jgjhtppe8g5lflgeak2fgyyhdjuqlgcdnstf2cnm230qctvuqh
+      age1fmca8375jgjhtppe8g5lflgeak2fgyyhdjuqlgcdnstf2cnm230qctvuqh,
+      age15gw5pkszps0fu6zmsujckmf9qsy2vlq6d85wt5eaaaca0v42gvgscr72ne
