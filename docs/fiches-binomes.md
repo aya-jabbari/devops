@@ -39,7 +39,7 @@ scripts/restore-db.sh backups/<le-dump>.dump           # taper "restore" : la ba
 
 | À consigner | Réponse de Doha |
 |---|---|
-| Date et cluster (Kind / AWS) | |
-| Comptes de lignes avant | |
-| Comptes de lignes après (affichés par le script) | |
-| Durée, problèmes rencontrés | |
+| Date et cluster (Kind / AWS) | 6 décembre 2026, Kind (labo local) |
+| Comptes de lignes avant | comments 0, incidents 0, notifications 3, ticket_events 4, tickets 4, users 5 |
+| Comptes de lignes après (affichés par le script) | identiques : mêmes six tables, mêmes valeurs |
+| Durée, problèmes rencontrés | Restauration en 1,3 s (`--yes`), dump de 23 151 octets. Aucun problème ; aucun pod redémarré, l'application répond après la restauration. |
