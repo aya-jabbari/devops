@@ -38,9 +38,9 @@ export default function (data) {
     "Content-Type": "application/json",
   };
 
-  const healthRes = http.get(`${BASE_URL}/healthz`);
-  check(healthRes, {
-    "healthz is 200": (r) => r.status === 200,
+  const meRes = http.get(`${BASE_URL}/api/auth/me`, { headers: authHeaders });
+  check(meRes, {
+    "auth/me is 200": (r) => r.status === 200,
   });
 
   const listRes = http.get(`${BASE_URL}/api/tickets`, { headers: authHeaders });
