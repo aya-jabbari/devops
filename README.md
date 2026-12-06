@@ -184,8 +184,14 @@ donc un simple changement de valeurs dans Git. Jamais appliquée à `/healthz`,
 |---|---|---|---|
 | v6, sans panne | `api-5d7d64b7b6-5` | 8 × `0` | ✅ promue automatiquement |
 | v6 + `FAULT_RATE=0.5` | `api-74bc97445d-6` | `0` → `0,0355` → `0,0575` | ✖ abandon automatique, version stable intacte |
+| v6 + `FAULT_RATE=0.5`, sous charge k6 (5 VUs, 6 min) | `api-74bc97445d-8` | `0` → `0,0515` → `0,0788` | ✖ abandon automatique, version stable intacte ; 151 requêtes en échec sur 11 611 (1,30 %) |
 
 Message du Rollout : `Metric "error-rate-5xx" assessed Failed due to failed (2) > failureLimit (1)`.
+
+Sous charge k6 (`load-tests/canary-stress.js`), le seuil `http_req_failed < 2 %` du test
+est resté vert : il juge les 6 minutes du test, alors que l'analyse juge une fenêtre de
+2 minutes pendant le canary. Le canary a donc limité l'impact de la mauvaise version à
+1,3 % des requêtes, sans toucher les 5 pods stables.
 
 ### Auto-guérison (testée sur Kind)
 
