@@ -232,6 +232,9 @@ Le tableau de bord de l'application affiche « Open in Grafana ↗ » vers
 `http://localhost:3000/d/supportops-overview`, la même adresse que les alertes.
 Elle se change au build avec `VITE_GRAFANA_URL` (chaîne vide = lien masqué).
 
+Le pas-à-pas complet (laboratoire, GitOps, canary, démonstration, dépannage) est dans
+[`docs/guide-helm-gitops.md`](docs/guide-helm-gitops.md).
+
 ## Tests
 
 ```bash
