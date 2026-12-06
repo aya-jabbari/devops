@@ -1,12 +1,16 @@
+import logging
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from .config import settings
 from .models import Incident
 from .schemas import AlertmanagerAlert
 from .tasks import notify_incident
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -33,18 +37,19 @@ def process_alerts(db: Session, alerts: list[AlertmanagerAlert]) -> IncidentProc
     db.commit()
 
     # Déclencher la tâche Celery asynchrone pour chaque nouvel incident créé
-    for incident in result.created_incidents:
-        try:
-            notify_incident.delay(
-                incident.id,
-                incident.alert_name,
-                incident.severity,
-                incident.summary,
-                incident.grafana_url,
-            )
-        except Exception:
-            # Ne bloque pas la transaction si Redis/Celery est temporairement injoignable
-            pass
+    if settings.notifications_enabled:
+        for incident in result.created_incidents:
+            try:
+                notify_incident.delay(
+                    incident.id,
+                    incident.alert_name,
+                    incident.severity,
+                    incident.summary,
+                    incident.grafana_url,
+                )
+            except Exception:
+                # Ne bloque pas la transaction si Redis/Celery est temporairement injoignable
+                logger.exception("notification for incident %s could not be queued", incident.id)
 
     return result
 
