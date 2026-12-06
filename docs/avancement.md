@@ -24,7 +24,7 @@ AWS, compte de l'équipe sur le Free plan : région `eu-north-1` (Stockholm, imp
 
 | Livrable (§5) | État | Où | Vérification |
 |---|---|---|---|
-| SOPS + Age : règles, Secret chiffré, contrôle anti-clair | ✅ | `.sops.yaml`, `deploy/secrets/`, `scripts/` | 3 destinataires (Aya, Maryam, Doha, PR #21) ; ma clé déchiffre toujours |
+| SOPS + Age : règles, Secret chiffré, contrôle anti-clair | ✅ | `.sops.yaml`, `deploy/secrets/`, `scripts/` | 4 clés destinataires (dont la nouvelle clé de Doha ; une ancienne clé à confirmer) ; contenu déchiffré identique après `updatekeys` |
 | Rotation de clé | ✅ | `docs/secrets-sops-age.md` | Rejouée le 9/11 : l'ancienne clé est refusée après retrait |
 | Secrets déchiffrés dans le cluster (acte 1) | ✅ | `scripts/secrets-apply.sh` | Sur AWS le 22/11 : 6 valeurs identiques au fichier SOPS (empreintes comparées) |
 | Déchiffrement par Argo CD (KSOPS) | ✅ | `scripts/argocd-bootstrap.sh`, `deploy/argocd/ksops-repo-server-patch.yaml` | Sur AWS le 5/12 : Secret créé par Argo CD, 6 valeurs identiques ; mise à jour par un push sur `main` à montrer ; relecture de Doha |
@@ -46,12 +46,15 @@ AWS, compte de l'équipe sur le Free plan : région `eu-north-1` (Stockholm, imp
 
 | # | Quoi | Qui |
 |---|---|---|
-| 1 | `terraform plan` et proposition d'amélioration (§5.3, fiche `docs/fiches-binomes.md`) | Maryam |
-| 2 | `restore-db.sh` sur une base vierge, résultat consigné (§5.3, même fiche) | Doha |
-| 3 | Relecture du patch KSOPS et des Applications ; montrer une mise à jour de secret par push sur `main` | Doha + Aya |
+| 1 | Montrer une mise à jour de secret par un push sur `main` | Doha + Aya |
+| 2 | Remarques de Doha sur KSOPS (PR #41) : clé Age dédiée à Argo CD, `prune: false` sur `supportops-secrets` | Aya |
+| 3 | Proposition de Maryam : état Terraform distant (S3), à décider | Aya |
 | 4 | Coût réel des sessions 2 et 3 | Aya |
 | 5 | Vidéo des actes 1 et 5 (répétition faite sur AWS le 5/12, `docs/demo-actes-1-5.md`) | Aya |
-| 6 | Suppléance de Doha (`docs/suppleance-doha.md`) : rejouer son labo Kind | Aya |
+| 6 | Rejouer le mauvais canary sur son poste (suppléance de Doha) | Aya |
+
+Contributions croisées §5.3 faites le 6/12 : `terraform plan` par Maryam, restauration sur Kind par Doha
+(`docs/fiches-binomes.md`).
 
 ## Semaine 5
 
