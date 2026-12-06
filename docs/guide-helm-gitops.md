@@ -132,6 +132,14 @@ kubectl -n supportops get analysisrun
 Résultats de référence : version saine = 8 mesures à `0` (promue) ; version
 défectueuse = `0` → `0,0355` → `0,0575` (abandon).
 
+Rejeu sous charge k6 (`k6 run -e BASE_URL=http://localhost -e K6_VUS=5 -e K6_DURATION=6m
+load-tests/canary-stress.js`) : AnalysisRun `api-74bc97445d-8` en échec, mesures
+`0` → `0,0515` → `0,0788`, Rollout `Degraded` (`RolloutAborted`), les 5 pods stables
+intacts. Sur 11 611 requêtes, 151 ont échoué (1,30 %). Le seuil k6
+`http_req_failed < 2 %` reste vert : il juge les 6 minutes du test, alors que
+l'analyse juge une fenêtre de 2 minutes pendant le canary. Ce qui est démontré,
+c'est que le canary limite l'impact de la mauvaise version, pas que k6 échoue.
+
 ## 7. Production (nœud K3s sur AWS)
 
 - `deploy/environments/prod.yaml` : images fixées au SHA d'un commit de `main`
@@ -168,4 +176,5 @@ défectueuse = `0` → `0,0355` → `0,0575` (abandon).
   avec KSOPS a été rejoué sur AWS par Aya, pas Argo Rollouts ni Prometheus.
 - L'analyse ne regarde que le taux de 5xx, pas la latence.
 - Les étiquettes `dev` et `vN` du laboratoire n'existent que sur la machine locale.
-- Le mauvais canary sous charge k6 n'a pas encore été rejoué de bout en bout.
+- Le mauvais canary a été rejoué sous charge k6 (5 VUs, 6 min) sur Kind
+  uniquement, pas sur AWS.
